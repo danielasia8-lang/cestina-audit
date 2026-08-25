@@ -382,21 +382,30 @@ function submitLead(e){
   if(!ok) return false;
 
   const data = {
+    source: 'Аудит шансов',
     name: name,
     contact: contact,
-    verdict: determinedVerdict,
-    score: totalScore,
-    maxScore: MAX_SCORE,
+    result: determinedVerdict + ' — ' + totalScore + ' з ' + MAX_SCORE,
+    group: '',
   };
   sendLead(data);
   show('screen-thanks');
   return false;
 }
 
-/* ---------- ВІДПРАВКА ЗАЯВКИ (заглушка під інтеграцію) ---------- */
+/* ---------- ВІДПРАВКА ЗАЯВКИ ----------
+   Той самий Google Apps Script, що й у тесті рівня. */
+const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbze_vtjVPpvd5Et3PjvSs046fvw-33U2rMM3JHWLJoMXWRWjhZCKaj8eAcfGev2QZ9D/exec';
 function sendLead(data){
   console.log('LEAD:', data);
-  // TODO: підключити webhook / ManyChat
+  if(!LEAD_ENDPOINT) return;
+  try{
+    fetch(LEAD_ENDPOINT, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(data)
+    }).catch(function(){});
+  }catch(e){}
 }
 
 function escapeHtml(s){
