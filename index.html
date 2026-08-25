@@ -170,8 +170,8 @@
       <div class="yearbox" id="yearBox"></div>
 
       <div id="signupCta">
-        <button class="btn btn-gold" onclick="showForm()">Записатися на безкоштовний аудит із куратором</button>
-        <button class="quiet-link" onclick="showForm()">Просто надіслати розбір шансів</button>
+        <button class="btn btn-gold" onclick="showForm()">Записатися на безкоштовну консультацію з куратором</button>
+        <button class="quiet-link" onclick="showForm()">Отримати розбір шансів</button>
       </div>
 
       <!-- форма -->
@@ -221,7 +221,7 @@ const QUESTIONS = [
   ]},
   { q:'Як у дитини з чеською мовою?', options:[
     { t:'З нуля, не займалася', p:0, c:'Мова з нуля — головний обмежувач за строками, потрібен повний навчальний рік', flag:'lang_zero' },
-    { t:'Початковий (A1–A2)',   p:1, c:'База є, до вступного рівня — реальна дистанція за рік' },
+    { t:'Початковий (A1–A2)',   p:1, c:'База вже є — до необхідного для вступу рівня реально дійти за рік.' },
     { t:'Середній (B1 і вище)', p:2, c:'Мова — сильна сторона, головний бар’єр уже знято' },
   ]},
   { q:'Чи обрано напрям (спеціальність/ВНЗ)?', options:[
@@ -235,7 +235,7 @@ const QUESTIONS = [
     { t:'Навесні або пізніше',p:0, c:'Пізній старт — мова може не встигнути до подання документів', flag:'late_start' },
   ]},
   { q:'Атестат уже нострифікований (визнаний у Чехії)?', options:[
-    { t:'Так',              p:2, c:'Важливий крок уже позаду — економить тижні' },
+    { t:'Так',              p:2, c:'Важливий крок уже позаду — це заощаджує кілька тижнів.' },
     { t:'Ні',               p:1, c:'Нострифікацію зробимо паралельно, краще не відкладати' },
     { t:'Не знаю, що це',   p:1, c:'Це обов’язкове визнання атестата — пояснимо й допоможемо' },
   ]},
@@ -248,7 +248,7 @@ const QUESTIONS = [
 
 /* Вердикти — поріг за часткою від максимуму */
 const VERDICTS = {
-  high: { label:'Високі',            color:'#2E7D52', sub:'Ви чудово готові — залишилося вибудувати точний маршрут вступу.' },
+  high: { label:'Високі',            color:'#2E7D52', sub:'Ви добре підготовлені — залишилося вибудувати чіткий маршрут вступу.' },
   mid:  { label:'Середні',           color:'#B97A16', sub:'Гарна база, але є що посилити до подання документів.' },
   low:  { label:'Потрібна підготовка',color:'#0E5A6E', sub:'Шанси реальні, але потрібен чіткий план і час — почати варто вже зараз.' },
 };
@@ -256,8 +256,8 @@ const THRESHOLD_HIGH = 0.70; // ≥70% → високі
 const THRESHOLD_MID  = 0.40; // 40–69% → середні, інакше — потрібна підготовка
 
 /* Текст блоку про втрату року */
-const YEAR_NORMAL   = 'Важливо: старт підготовки після грудня зсуває вступ на 2028 рік — заяви до ВНЗ подають уже в лютому.';
-const YEAR_ENHANCED = 'Старт навесні або пізніше зсуває вступ на 2028 рік — вступна кампанія 2027 закривається в лютому.';
+const YEAR_NORMAL   = { label:'Про терміни.', text:'Важливо: якщо розпочати підготовку після грудня, вступ може перенестися на 2028 рік, адже заяви до університетів подають уже в лютому.' };
+const YEAR_ENHANCED = { label:'Про строки.',  text:'Старт навесні або пізніше зсуває вступ на 2028 рік — вступна кампанія 2027 закривається в лютому.' };
 
 /* Максимум рахуємо з даних (не хардкод) */
 const MAX_SCORE = QUESTIONS.reduce((s,q)=> s + Math.max.apply(null, q.options.map(o=>o.p)), 0);
@@ -354,7 +354,8 @@ function finish(){
 
   const flags = picks.map(o=>o.flag).filter(Boolean);
   const redFlag = flags.indexOf('lang_zero') !== -1 && flags.indexOf('late_start') !== -1;
-  document.getElementById('yearBox').innerHTML = '<b>Про строки.</b> ' + escapeHtml(redFlag ? YEAR_ENHANCED : YEAR_NORMAL);
+  const yb = redFlag ? YEAR_ENHANCED : YEAR_NORMAL;
+  document.getElementById('yearBox').innerHTML = '<b>' + escapeHtml(yb.label) + '</b> ' + escapeHtml(yb.text);
 
   document.getElementById('leadForm').style.display = 'none';
   document.getElementById('signupCta').style.display = 'block';
