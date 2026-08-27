@@ -62,6 +62,8 @@
   .btn-gold{background:var(--gold);color:#fff;box-shadow:0 10px 24px rgba(216,154,62,.28)}
   .btn-gold:hover{background:var(--gold-dark)}
   .btn-ghost{background:transparent;color:var(--muted);font-weight:600;font-size:15px;padding:12px}
+  .btn-outline-teal{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+  .btn-outline-teal:hover{background:var(--teal-soft)}
 
   /* квіз */
   .qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -170,8 +172,8 @@
       <div class="yearbox" id="yearBox"></div>
 
       <div id="signupCta">
-        <button class="btn btn-gold" onclick="showForm()">Записатися на безкоштовну консультацію з куратором</button>
-        <button class="quiet-link" onclick="showForm()">Отримати розбір шансів</button>
+        <button class="btn btn-gold" onclick="showForm('безкоштовна консультація (куратор)')">Безкоштовна консультація з куратором</button>
+        <button class="btn btn-outline-teal" style="margin-top:12px" onclick="showForm('платна консультація (керівник)')">Платна консультація з керівником Czech Institute</button>
       </div>
 
       <!-- форма -->
@@ -196,7 +198,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="#2E7D52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
         <h2>Заявку прийнято</h2>
-        <p>Куратор розбере шанси вашої дитини та складе план вступу.</p>
+        <p id="thanksText">Куратор розбере шанси вашої дитини та складе план вступу.</p>
         <div class="bonus">Поки чекаєте на дзвінок — можна надіслати дитині короткий тест на вибір спеціальності.</div>
       </div>
     </section>
@@ -214,7 +216,7 @@
    ============================================================ */
 const QUESTIONS = [
   { q:'У якому класі зараз дитина?', options:[
-    { t:'8–9 клас',            p:2, c:'Часу в запасі достатньо — можна йти у спокійному темпі' },
+    { t:'8–9 клас',            p:2, c:'Часу достатньо — можна не поспішати' },
     { t:'10 клас',             p:2, c:'Оптимальний момент почати — встигаєте без поспіху' },
     { t:'11 клас (випускний)', p:1, c:'Часу обмаль, але реально за інтенсивного темпу' },
     { t:'Вже закінчила школу', p:1, c:'Готуємося до найближчої вступної кампанії' },
@@ -222,10 +224,10 @@ const QUESTIONS = [
   { q:'Як у дитини з чеською мовою?', options:[
     { t:'З нуля, не займалася', p:0, c:'Мова з нуля — головний обмежувач за строками, потрібен повний навчальний рік', flag:'lang_zero' },
     { t:'Початковий (A1–A2)',   p:1, c:'База вже є — до необхідного для вступу рівня реально дійти за рік.' },
-    { t:'Середній (B1 і вище)', p:2, c:'Мова — сильна сторона, головний бар’єр уже знято' },
+    { t:'Середній (B1 і вище)', p:2, c:'Мова — ваша сильна сторона' },
   ]},
   { q:'Чи обрано напрям (спеціальність/ВНЗ)?', options:[
-    { t:'Так, точно знаємо',      p:2, c:'Зрозуміла мета — одразу вибудуємо маршрут під вимоги' },
+    { t:'Так, точно знаємо',      p:2, c:'Мета зрозуміла — легко скласти маршрут' },
     { t:'Приблизно, 2–3 варіанти',p:1, c:'Гарна відправна точка, звузимо на консультації' },
     { t:'Поки що ні',             p:1, c:'Розберемо на аудиті — від спеціальності залежать ВНЗ та іспити' },
   ]},
@@ -248,7 +250,7 @@ const QUESTIONS = [
 
 /* Вердикти — поріг за часткою від максимуму */
 const VERDICTS = {
-  high: { label:'Високі',            color:'#2E7D52', sub:'Ви добре підготовлені — залишилося вибудувати чіткий маршрут вступу.' },
+  high: { label:'Високі',            color:'#2E7D52', sub:'Ви готові — лишилося скласти чіткий план вступу.' },
   mid:  { label:'Середні',           color:'#B97A16', sub:'Гарна база, але є що посилити до подання документів.' },
   low:  { label:'Потрібна підготовка',color:'#0E5A6E', sub:'Шанси реальні, але потрібен чіткий план і час — почати варто вже зараз.' },
 };
@@ -256,7 +258,7 @@ const THRESHOLD_HIGH = 0.70; // ≥70% → високі
 const THRESHOLD_MID  = 0.40; // 40–69% → середні, інакше — потрібна підготовка
 
 /* Текст блоку про втрату року */
-const YEAR_NORMAL   = { label:'Про терміни.', text:'Важливо: якщо розпочати підготовку після грудня, вступ може перенестися на 2028 рік, адже заяви до університетів подають уже в лютому.' };
+const YEAR_NORMAL   = { label:'Про терміни.', text:'Старт після грудня зсуває вступ на 2028 рік — прийом заяв закривається в лютому.' };
 const YEAR_ENHANCED = { label:'Про строки.',  text:'Старт навесні або пізніше зсуває вступ на 2028 рік — вступна кампанія 2027 закривається в лютому.' };
 
 /* Максимум рахуємо з даних (не хардкод) */
@@ -362,7 +364,10 @@ function finish(){
   show('screen-result');
 }
 
-function showForm(){
+let selectedLeadType = '';
+
+function showForm(type){
+  selectedLeadType = type || '';
   document.getElementById('signupCta').style.display = 'none';
   const f = document.getElementById('leadForm');
   f.style.display = 'block';
@@ -387,10 +392,22 @@ function submitLead(e){
     contact: contact,
     result: determinedVerdict + ' — ' + totalScore + ' з ' + MAX_SCORE,
     group: '',
+    type: selectedLeadType,
   };
   sendLead(data);
-  show('screen-thanks');
+  showThanksFor(selectedLeadType);
   return false;
+}
+
+/* Текст на экране «Дякуємо» — свій під кожен тип заявки */
+function showThanksFor(type){
+  const p = document.getElementById('thanksText');
+  if(type === 'платна консультація (керівник)'){
+    p.textContent = 'Керівник особисто зв\'яжеться з вами та розбере шанси вашої дитини.';
+  } else {
+    p.textContent = 'Куратор розбере шанси вашої дитини та складе план вступу.';
+  }
+  show('screen-thanks');
 }
 
 /* ---------- ВІДПРАВКА ЗАЯВКИ ----------
